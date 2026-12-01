@@ -10,8 +10,8 @@ import lombok.Setter;
 /**
  * JPA representation of one row of {@code jhi_authority} (one role).
  *
- * <p>The table is a lookup seeded by the migration {@code V3} with the only role an end user
- * can hold. The adapter resolves the rows it needs before linking them to a user, so the
+ * <p>The table is a lookup seeded by migrations with the roles the application supports.
+ * The adapter resolves the rows it needs before linking them to a user, so the
  * foreign keys of {@code jhi_user_authority} always point to an existing role.</p>
  */
 @Entity

@@ -29,7 +29,7 @@ import ar.edu.um.turnos.appointment.user.infrastructure.persistence.repository.J
  * <p>The use case already refuses a taken login or e-mail; this adapter translates the
  * violation of those unique constraints when two registrations race each other, so the
  * answer is the same code instead of a {@code 500}. The constraint names come from
- * {@code V3__create_end_users.sql}.</p>
+ * {@code V5__create_end_users.sql}.</p>
  */
 @Component
 @RequiredArgsConstructor
