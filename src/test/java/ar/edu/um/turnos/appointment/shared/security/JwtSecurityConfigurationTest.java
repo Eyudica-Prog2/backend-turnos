@@ -30,8 +30,6 @@ import org.springframework.web.bind.annotation.RestController;
         properties = {"app.jwt.secret=test-only-shared-secret-with-32-bytes-minimum",
                 "app.jwt.expiry-seconds=3600",
                 "app.jwt.remember-me-expiry-seconds=86400",
-                "app.auth.introspection.client-id=catalogo-test",
-                "app.auth.introspection.client-secret=test-only-introspection-client-secret",
                 "app.cors.allowed-origins=http://localhost:3000"})
 @Import({
         JwtSecurityConfiguration.class,

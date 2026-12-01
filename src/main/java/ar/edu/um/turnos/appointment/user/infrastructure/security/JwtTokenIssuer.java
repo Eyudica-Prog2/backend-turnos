@@ -19,7 +19,7 @@ import ar.edu.um.turnos.appointment.user.domain.ports.out.AuthTokenIssuer;
 
 /**
  * Outbound adapter that issues the end user JWT: HS256, signed with {@code APP_JWT_SECRET} and
- * owned by {@code backend-turnos}. Catálogo validates tokens through the introspection API.
+ * owned by {@code backend-turnos}. Catálogo verifies the signature locally with the shared key.
  *
  * <p>Claims of the token (contract of this iteration):</p>
  *

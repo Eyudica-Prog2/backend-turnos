@@ -26,12 +26,11 @@ import org.springframework.security.oauth2.server.resource.authentication.JwtGra
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.web.cors.CorsConfigurationSource;
 
-import ar.edu.um.turnos.appointment.shared.config.AuthIntrospectionProperties;
 import ar.edu.um.turnos.appointment.shared.config.JwtProperties;
 
 @Configuration
 @EnableWebSecurity
-@EnableConfigurationProperties({JwtProperties.class, AuthIntrospectionProperties.class})
+@EnableConfigurationProperties(JwtProperties.class)
 public class JwtSecurityConfiguration {
 
     @Bean
@@ -44,8 +43,7 @@ public class JwtSecurityConfiguration {
                 .cors(cors -> cors.configurationSource(corsConfigurationSource))
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(authorize -> authorize
-                        .requestMatchers(HttpMethod.POST,
-                                "/api/register", "/api/authenticate", "/api/internal/auth/introspect").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/register", "/api/authenticate").permitAll()
                         .anyRequest().hasAuthority("ROLE_USER"))
                 .oauth2ResourceServer(resourceServer -> resourceServer
                         .jwt(jwt -> jwt.jwtAuthenticationConverter(jwtAuthenticationConverter)))
@@ -54,17 +52,12 @@ public class JwtSecurityConfiguration {
 
     @Bean
     JwtDecoder jwtDecoder(JwtProperties properties) {
-        SecretKeySpec key = new SecretKeySpec(
-                properties.secret().getBytes(StandardCharsets.UTF_8), "HmacSHA256");
-        NimbusJwtDecoder decoder = NimbusJwtDecoder.withSecretKey(key)
-                .macAlgorithm(MacAlgorithm.HS256)
-                .build();
-        decoder.setJwtValidator(new DelegatingOAuth2TokenValidator<>(
-                JwtValidators.createDefaultWithIssuer(JwtClaims.ISSUER),
-                userClaimsValidator()));
+        SecretKeySpec key = new SecretKeySpec(properties.secret().getBytes(StandardCharsets.UTF_8), "HmacSHA256");
+        NimbusJwtDecoder decoder = NimbusJwtDecoder.withSecretKey(key).macAlgorithm(MacAlgorithm.HS256).build();
+        decoder.setJwtValidator(new DelegatingOAuth2TokenValidator<>(JwtValidators.createDefaultWithIssuer(JwtClaims.ISSUER), userClaimsValidator()));
         return decoder;
     }
-
+    // Converts authorities to spring authorities
     @Bean
     JwtAuthenticationConverter jwtAuthenticationConverter() {
         JwtGrantedAuthoritiesConverter authoritiesConverter = new JwtGrantedAuthoritiesConverter();
