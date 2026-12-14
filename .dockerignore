@@ -3,5 +3,6 @@ target/
 .idea/
 *.iml
 .env
+status/
 *.log
 README.md
