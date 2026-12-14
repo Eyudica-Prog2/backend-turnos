@@ -55,7 +55,8 @@ public class CreateReservationUseCaseImpl implements CreateReservationUseCase {
         if (slot.endTime() == null) {
             throw invalidSlot();
         }
-        if (slot.occupancy() == SlotOccupancy.CONFIRMED) {
+        if (slot.occupancy() == SlotOccupancy.CONFIRMED
+                || slot.occupancy() == SlotOccupancy.WAITING_FOR_PHONE) {
             throw new ReservationException("SLOT_ALREADY_RESERVED", 409, "The selected slot is already reserved.");
         }
         if (slot.occupancy() == SlotOccupancy.HELD && slot.occupiedUntil() != null

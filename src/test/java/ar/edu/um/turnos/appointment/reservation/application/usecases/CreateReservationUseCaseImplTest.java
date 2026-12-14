@@ -97,6 +97,18 @@ class CreateReservationUseCaseImplTest {
     }
 
     @Test
+    void treatsAWaitingForPhoneSlotAsAlreadyReserved() {
+        when(slotAvailability.inspect(15, DATE, START)).thenReturn(new AppointmentSlotAvailability(
+                "Ana", "Gomez", true, LocalTime.parse("09:30"),
+                SlotOccupancy.WAITING_FOR_PHONE, NOW.plusSeconds(300)));
+
+        assertEquals("SLOT_ALREADY_RESERVED", assertThrows(ReservationException.class,
+                () -> useCase.create(OWNER, 15, DATE, START)).getCode());
+        verify(catedra, never()).createHold(anyLong(), any(LocalDate.class), any(LocalTime.class), any());
+        verify(reservations, never()).saveProcess(any());
+    }
+
+    @Test
     void rejectsDisabledProfessionalBeforePersistingAnything() {
         when(slotAvailability.inspect(15, DATE, START)).thenReturn(new AppointmentSlotAvailability(
                 "Ana", "Gomez", false, null, SlotOccupancy.AVAILABLE, null));

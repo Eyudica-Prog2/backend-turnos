@@ -68,6 +68,13 @@ public class AppointmentSlotAvailabilityAdapter implements AppointmentSlotAvaila
             return new AppointmentSlotAvailability(professional.firstName(), professional.lastName(),
                     true, slot.endTime(), SlotOccupancy.CONFIRMED, null);
         }
+        AppointmentOccupancy waitingForPhone = matching.stream()
+                .filter(item -> item.status() == OccupancyStatus.WAITING_FOR_PHONE)
+                .findFirst().orElse(null);
+        if (waitingForPhone != null) {
+            return new AppointmentSlotAvailability(professional.firstName(), professional.lastName(),
+                    true, slot.endTime(), SlotOccupancy.WAITING_FOR_PHONE, waitingForPhone.expiresAt());
+        }
         AppointmentOccupancy activeHold = matching.stream()
                 .filter(item -> item.status() == OccupancyStatus.HELD
                         && item.expiresAt().isAfter(clock.instant()))

@@ -77,6 +77,18 @@ class AppointmentSlotAvailabilityAdapterTest {
     }
 
     @Test
+    void waitingForPhoneOccupancyKeepsTheSlotBlocked() {
+        when(occupancies.findOccupancies(new OccupancyQuery(15, DATE, DATE))).thenReturn(List.of(
+                new AppointmentOccupancy(DATE, LocalTime.parse("09:00"),
+                        OccupancyStatus.WAITING_FOR_PHONE, NOW.plusSeconds(300))));
+
+        var slot = adapter.inspect(15, DATE, LocalTime.parse("09:00"));
+
+        assertEquals(SlotOccupancy.WAITING_FOR_PHONE, slot.occupancy());
+        assertEquals(NOW.plusSeconds(300), slot.occupiedUntil());
+    }
+
+    @Test
     void doesNotQueryOccupanciesForATimeOutsideTheCurrentSchedule() {
         var slot = adapter.inspect(15, DATE, LocalTime.parse("10:00"));
 
