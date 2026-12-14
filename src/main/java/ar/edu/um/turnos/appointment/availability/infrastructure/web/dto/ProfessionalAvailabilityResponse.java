@@ -4,16 +4,16 @@ import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.List;
 
-/** Only future, unoccupied slots are returned; omitted slots are unavailable. */
+/** Every future slot of the date, each one carrying the status it currently has. */
 public record ProfessionalAvailabilityResponse(
         long professionalId,
         LocalDate date,
-        List<AvailableSlotResponse> slots) {
+        List<SlotResponse> slots) {
 
     public ProfessionalAvailabilityResponse {
         slots = List.copyOf(slots);
     }
 
-    public record AvailableSlotResponse(LocalTime startTime, LocalTime endTime) {
+    public record SlotResponse(LocalTime startTime, LocalTime endTime, String status) {
     }
 }

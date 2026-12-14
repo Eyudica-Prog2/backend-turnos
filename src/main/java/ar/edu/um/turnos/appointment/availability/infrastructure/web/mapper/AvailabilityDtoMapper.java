@@ -13,8 +13,8 @@ public class AvailabilityDtoMapper {
                 availability.professionalId(),
                 availability.date(),
                 availability.slots().stream()
-                        .map(slot -> new ProfessionalAvailabilityResponse.AvailableSlotResponse(
-                                slot.startTime(), slot.endTime()))
+                        .map(slot -> new ProfessionalAvailabilityResponse.SlotResponse(
+                                slot.startTime(), slot.endTime(), slot.status().name()))
                         .toList());
     }
 }

@@ -12,6 +12,7 @@ import ar.edu.um.turnos.appointment.availability.domain.WeeklyScheduleSlotGenera
 import ar.edu.um.turnos.appointment.availability.domain.model.AppointmentOccupancy;
 import ar.edu.um.turnos.appointment.availability.domain.model.AppointmentSlot;
 import ar.edu.um.turnos.appointment.availability.domain.model.AvailabilityQuery;
+import ar.edu.um.turnos.appointment.availability.domain.model.AvailabilitySlot;
 import ar.edu.um.turnos.appointment.availability.domain.model.CatalogProfessional;
 import ar.edu.um.turnos.appointment.availability.domain.model.OccupancyQuery;
 import ar.edu.um.turnos.appointment.availability.domain.model.OccupancyStatus;
@@ -22,6 +23,7 @@ import ar.edu.um.turnos.appointment.availability.domain.ports.in.GetProfessional
 import ar.edu.um.turnos.appointment.availability.domain.ports.out.AppointmentOccupancyGateway;
 import ar.edu.um.turnos.appointment.availability.domain.ports.out.ProfessionalCatalogGateway;
 import ar.edu.um.turnos.appointment.availability.domain.ports.out.WeeklyScheduleCatalogGateway;
+import ar.edu.um.turnos.appointment.shared.domain.model.SlotOccupancy;
 
 @Component
 public class GetProfessionalAvailabilityUseCaseImpl implements GetProfessionalAvailabilityUseCase {
@@ -65,12 +67,25 @@ public class GetProfessionalAvailabilityUseCaseImpl implements GetProfessionalAv
 
         LocalDate today = LocalDate.now(clock);
         LocalTime now = LocalTime.now(clock);
-        List<AppointmentSlot> availableSlots = generatedSlots.stream()
+        List<AvailabilitySlot> slots = generatedSlots.stream()
                 .filter(slot -> slot.date().isAfter(today)
                         || (slot.date().equals(today) && slot.startTime().isAfter(now)))
-                .filter(slot -> !occupiedSlots.containsKey(new OccupiedSlot(slot.date(), slot.startTime())))
+                .map(slot -> new AvailabilitySlot(slot, statusOf(occupiedSlots, slot)))
                 .toList();
-        return new ProfessionalAvailability(query.professionalId(), query.date(), availableSlots);
+        return new ProfessionalAvailability(query.professionalId(), query.date(), slots);
+    }
+
+    private static SlotOccupancy statusOf(Map<OccupiedSlot, OccupancyStatus> occupiedSlots, AppointmentSlot slot) {
+        OccupancyStatus occupancy = occupiedSlots.get(new OccupiedSlot(slot.date(), slot.startTime()));
+        return occupancy == null ? SlotOccupancy.AVAILABLE : toSlotOccupancy(occupancy);
+    }
+
+    private static SlotOccupancy toSlotOccupancy(OccupancyStatus occupancy) {
+        return switch (occupancy) {
+            case CONFIRMED -> SlotOccupancy.CONFIRMED;
+            case WAITING_FOR_PHONE -> SlotOccupancy.WAITING_FOR_PHONE;
+            case HELD -> SlotOccupancy.HELD;
+        };
     }
 
     private static ProfessionalAvailability emptyAvailability(AvailabilityQuery query) {
@@ -78,10 +93,15 @@ public class GetProfessionalAvailabilityUseCaseImpl implements GetProfessionalAv
     }
 
     private static OccupancyStatus preferredStatus(OccupancyStatus current, OccupancyStatus incoming) {
-        if (current == OccupancyStatus.CONFIRMED || incoming == OccupancyStatus.CONFIRMED) {
-            return OccupancyStatus.CONFIRMED;
-        }
-        return OccupancyStatus.HELD;
+        return rank(incoming) > rank(current) ? incoming : current;
+    }
+
+    private static int rank(OccupancyStatus status) {
+        return switch (status) {
+            case HELD -> 0;
+            case WAITING_FOR_PHONE -> 1;
+            case CONFIRMED -> 2;
+        };
     }
 
     private record OccupiedSlot(LocalDate date, LocalTime startTime) {

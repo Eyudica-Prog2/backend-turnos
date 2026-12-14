@@ -129,8 +129,14 @@ class AvailabilityFlowIntegrationTest {
                 new AvailabilityQuery(PROFESSIONAL_ID, DATE));
 
         assertThat(availability.slots())
-                .extracting(slot -> slot.startTime().toString())
-                .containsExactly("09:00", "11:00", "11:30");
+                .extracting(slot -> slot.startTime() + " " + slot.status())
+                .containsExactly(
+                        "09:00 AVAILABLE",
+                        "09:30 CONFIRMED",
+                        "10:00 HELD",
+                        "10:30 CONFIRMED",
+                        "11:00 AVAILABLE",
+                        "11:30 AVAILABLE");
 
         RecordedRequest professionalRequest = catalogServer.takeRequest();
         RecordedRequest schedulesRequest = catalogServer.takeRequest();

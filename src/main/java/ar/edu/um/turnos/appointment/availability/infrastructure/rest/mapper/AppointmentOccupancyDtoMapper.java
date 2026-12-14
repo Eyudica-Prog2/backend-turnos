@@ -34,7 +34,7 @@ public class AppointmentOccupancyDtoMapper {
                 throw new IllegalArgumentException("The catedra occupancy response contains an invalid entry.");
             }
 
-            OccupancyStatus status = OccupancyStatus.valueOf(occupancy.status());
+            OccupancyStatus status = toDomainStatus(occupancy.status());
             occupancies.add(new AppointmentOccupancy(
                     occupancy.date(),
                     LocalTime.parse(occupancy.startTime()),
@@ -42,5 +42,15 @@ public class AppointmentOccupancyDtoMapper {
                     occupancy.expiresAt()));
         }
         return List.copyOf(occupancies);
+    }
+
+    private static OccupancyStatus toDomainStatus(String status) {
+        return switch (status) {
+            case "CONFIRMED" -> OccupancyStatus.CONFIRMED;
+            case "WAITING_FOR_PHONE", "PHONE_PENDING" -> OccupancyStatus.WAITING_FOR_PHONE;
+            case "HELD" -> OccupancyStatus.HELD;
+            default -> throw new IllegalArgumentException(
+                    "The catedra occupancy response contains an unknown status: " + status);
+        };
     }
 }

@@ -28,9 +28,11 @@ import org.springframework.test.web.servlet.MockMvc;
 
 import ar.edu.um.turnos.appointment.availability.domain.model.AppointmentSlot;
 import ar.edu.um.turnos.appointment.availability.domain.model.AvailabilityQuery;
+import ar.edu.um.turnos.appointment.availability.domain.model.AvailabilitySlot;
 import ar.edu.um.turnos.appointment.availability.domain.model.ProfessionalAvailability;
 import ar.edu.um.turnos.appointment.availability.domain.ports.in.GetProfessionalAvailabilityUseCase;
 import ar.edu.um.turnos.appointment.availability.infrastructure.web.mapper.AvailabilityDtoMapper;
+import ar.edu.um.turnos.appointment.shared.domain.model.SlotOccupancy;
 import ar.edu.um.turnos.appointment.shared.error.ApiExceptionHandler;
 import ar.edu.um.turnos.appointment.shared.error.CatalogClientException;
 import ar.edu.um.turnos.appointment.shared.error.CatedraClientException;
@@ -59,7 +61,13 @@ class AvailabilityControllerTest {
         when(getAvailability.getAvailability(query)).thenReturn(new ProfessionalAvailability(
                 15,
                 date,
-                List.of(new AppointmentSlot(date, LocalTime.parse("09:00"), LocalTime.parse("09:30")))));
+                List.of(
+                        new AvailabilitySlot(
+                                new AppointmentSlot(date, LocalTime.parse("09:00"), LocalTime.parse("09:30")),
+                                SlotOccupancy.AVAILABLE),
+                        new AvailabilitySlot(
+                                new AppointmentSlot(date, LocalTime.parse("09:30"), LocalTime.parse("10:00")),
+                                SlotOccupancy.CONFIRMED))));
 
         mockMvc.perform(get("/api/professionals/15/availability")
                         .queryParam("date", "2026-09-14")
@@ -68,9 +76,13 @@ class AvailabilityControllerTest {
                 .andExpect(jsonPath("$.professionalId").value(15))
                 .andExpect(jsonPath("$.date").value("2026-09-14"))
                 .andExpect(jsonPath("$.slots").isArray())
-                .andExpect(jsonPath("$.slots.length()").value(1))
+                .andExpect(jsonPath("$.slots.length()").value(2))
                 .andExpect(jsonPath("$.slots[0].startTime").value("09:00:00"))
-                .andExpect(jsonPath("$.slots[0].endTime").value("09:30:00"));
+                .andExpect(jsonPath("$.slots[0].endTime").value("09:30:00"))
+                .andExpect(jsonPath("$.slots[0].status").value("AVAILABLE"))
+                .andExpect(jsonPath("$.slots[1].startTime").value("09:30:00"))
+                .andExpect(jsonPath("$.slots[1].endTime").value("10:00:00"))
+                .andExpect(jsonPath("$.slots[1].status").value("CONFIRMED"));
     }
 
     @Test

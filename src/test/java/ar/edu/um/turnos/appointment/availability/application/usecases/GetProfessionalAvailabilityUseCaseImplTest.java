@@ -59,7 +59,7 @@ class GetProfessionalAvailabilityUseCaseImplTest {
     }
 
     @Test
-    void removesConfirmedAndHeldOccupanciesAndReturnsOnlyFutureSlots() {
+    void returnsEveryFutureSlotWithItsStatusRegardlessOfOccupancy() {
         AvailabilityQuery query = new AvailabilityQuery(PROFESSIONAL_ID, DATE);
         when(professionalCatalogGateway.findProfessional(PROFESSIONAL_ID))
                 .thenReturn(professional(true));
@@ -70,13 +70,22 @@ class GetProfessionalAvailabilityUseCaseImplTest {
                         new AppointmentOccupancy(DATE, LocalTime.parse("09:30"), OccupancyStatus.CONFIRMED, null),
                         new AppointmentOccupancy(DATE, LocalTime.parse("10:00"), OccupancyStatus.HELD,
                                 Instant.parse("2026-09-14T08:45:00Z")),
-                        new AppointmentOccupancy(DATE, LocalTime.parse("10:00"), OccupancyStatus.CONFIRMED, null)));
+                        new AppointmentOccupancy(DATE, LocalTime.parse("10:00"), OccupancyStatus.CONFIRMED, null),
+                        new AppointmentOccupancy(DATE, LocalTime.parse("11:00"),
+                                OccupancyStatus.WAITING_FOR_PHONE,
+                                Instant.parse("2026-09-14T08:45:00Z"))));
 
         ProfessionalAvailability result = useCase.getAvailability(query);
 
         assertThat(result.slots())
-                .extracting(slot -> slot.startTime().toString())
-                .containsExactly("09:00", "10:30", "11:00", "11:30");
+                .extracting(slot -> slot.startTime() + " " + slot.status())
+                .containsExactly(
+                        "09:00 AVAILABLE",
+                        "09:30 CONFIRMED",
+                        "10:00 CONFIRMED",
+                        "10:30 AVAILABLE",
+                        "11:00 WAITING_FOR_PHONE",
+                        "11:30 AVAILABLE");
     }
 
     @Test

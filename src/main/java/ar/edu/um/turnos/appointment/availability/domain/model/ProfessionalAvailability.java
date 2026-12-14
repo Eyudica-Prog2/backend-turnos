@@ -7,7 +7,7 @@ import java.util.Objects;
 public record ProfessionalAvailability(
         long professionalId,
         LocalDate date,
-        List<AppointmentSlot> slots) {
+        List<AvailabilitySlot> slots) {
 
     public ProfessionalAvailability {
         if (professionalId <= 0) {

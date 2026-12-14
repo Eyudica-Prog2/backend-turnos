@@ -113,6 +113,22 @@ class CatedraOccupancyGatewayAdapterTest {
     }
 
     @Test
+    void mapsPhonePendingOccupanciesToWaitingForPhone() {
+        server.enqueue(json(200, """
+                {"professionalId":15,"from":"2026-09-14","to":"2026-09-14",
+                 "occupancies":[{"date":"2026-09-14","startTime":"10:00:00","status":"PHONE_PENDING",
+                 "expiresAt":"2026-09-14T14:44:50Z"}]}
+                """));
+
+        List<AppointmentOccupancy> result = gateway().findOccupancies(query());
+
+        assertThat(result).hasSize(1);
+        assertThat(result.get(0).status()).isEqualTo(OccupancyStatus.WAITING_FOR_PHONE);
+        assertThat(result.get(0).startTime()).isEqualTo(LocalTime.parse("10:00:00"));
+        assertThat(result.get(0).expiresAt()).isEqualTo(Instant.parse("2026-09-14T14:44:50Z"));
+    }
+
+    @Test
     void rejectsMalformedOccupancyPayload() {
         server.enqueue(json(200, """
                 {"professionalId":15,"from":"2026-09-14","to":"2026-09-14",
