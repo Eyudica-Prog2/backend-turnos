@@ -16,7 +16,6 @@ flowchart LR
     Client -->|registro/login + JWT| Turn
     Client -->|JWT de usuario| Turn
     Turn -->|agenda REST + JWT de usuario propagado| Cat
-    Cat -->|introspección por petición + credencial interna| Turn
     Cat --> CatDB
     Turn --> TurnDB
     Turn -->|ocupaciones, holds, reservas + JWT técnico| Central
@@ -88,8 +87,8 @@ propietario y las APIs no aceptan un `externalPatientId` arbitrario del cliente.
 ## Contrato con catálogo
 
 Turnos consulta `CATALOGO_API_BASE_URL` antes de crear disponibilidad o una reserva, enviando el
-JWT de usuario autenticado en `Authorization`. Catálogo delega la comprobación del token a
-`POST /api/internal/auth/introspect` de Turnos antes de procesar cada petición protegida.
+JWT de usuario autenticado en `Authorization`. Catálogo valida localmente su firma con el secreto
+HS256 compartido; issuer, vencimiento y claims se comprueban en cada petición protegida.
 
 | Petición | DTO esperado | Uso |
 |---|---|---|
@@ -126,11 +125,9 @@ JWT de usuario con `ROLE_USER`; el detalle de bodies y respuestas está en este 
 
 ## Identidades y seguridad
 
-- Turnos es dueño de las cuentas y emite el JWT HS256 con issuer `backend-turnos`. Valida firma,
-  vigencia, `publicId` UUID y autoridad localmente. Catálogo no conoce la clave de firma: llama
-  a su endpoint de introspección en cada petición protegida usando credenciales internas Basic
-  configuradas como `APP_AUTH_INTROSPECTION_CLIENT_ID/SECRET` (mismos valores en ambos servicios).
-  Si Turnos no está disponible, Catálogo falla cerrado y no autoriza la petición.
+- Turnos es dueño de las cuentas y emite el JWT HS256 con issuer `backend-turnos`. Ambos servicios
+  validan firma, vigencia, `publicId` UUID y autoridad localmente usando el mismo `APP_JWT_SECRET`.
+  Catálogo no hace una llamada HTTP a Turnos para cada petición.
 - Registro, login y perfil son `POST /api/register`, `POST /api/authenticate` y `GET /api/account`
   bajo backend-turnos. Para migrar usuarios existentes, exportar/importar `jhi_user` y
   `jhi_user_authority` antes de cambiar los clientes; la migración `V5` crea el esquema destino.
